@@ -65,6 +65,10 @@ async fn config_database(config: DatabaseSettings) -> PgPool {
         .expect("FAILED TO CONNECT DATABASE");
 
     //NOTE: migration
+    sqlx::migrate!("./migrations")
+        .run(&connection_pool)
+        .await
+        .expect("FAILED TO PERFORM MIGRATION OF DATABASE");
     connection_pool
 }
 
