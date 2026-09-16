@@ -3,7 +3,7 @@ use uuid::Uuid;
 use crate::{
     models::{users::User, DbBmc},
     services::users::NewUser,
-    store::Store,
+    store::{error::StoreError, Store},
 };
 use sqlx::{
     types::{chrono::DateTime, time::OffsetDateTime},
@@ -23,7 +23,20 @@ impl<'a> Store<'a> {
             ])
             .returning(&["id", "create_at", "email"])
             .fetch_one::<_, (Uuid, OffsetDateTime, String)>(self.pool)
-            .await?;
+            .await
+            .map_err(|err| {
+                if let sqlx::Error::Database(db_err) = &err {
+                    if db_err.is_unique_violation() {
+                        return StoreError::AlreadyExist {
+                            entry: User::TABLE,
+                            value: "email".into(),
+                        };
+                    }
+                }
+
+                StoreError::DatabaseError(err)
+            })?;
+
         let created_at =
             DateTime::from_timestamp(created_at.unix_timestamp(), created_at.nanosecond())
                 .expect("FAILED TO PARSE THE TIME"); //NOTE:E can be improved

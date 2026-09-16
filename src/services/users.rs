@@ -1,7 +1,10 @@
 use sqlx::error;
 
 use super::error::{Error, Result};
-use crate::{api::users::create::CreateUserRequest, models::users::User, startup::AppState};
+use crate::{
+    api::users::create::CreateUserRequest, models::users::User, startup::AppState,
+    store::error::StoreError,
+};
 
 #[derive(Debug)]
 pub enum UsersValidationError {

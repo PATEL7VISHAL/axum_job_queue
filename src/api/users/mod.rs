@@ -8,8 +8,6 @@ pub use create::create_user;
 
 use crate::startup::AppState;
 
-pub fn routes(state: AppState) -> Router {
-    Router::new()
-        .route("/create_user", post(create_user))
-        .with_state(state)
+pub fn routes() -> Router<AppState> {
+    Router::new().route("/create", post(create_user))
 }

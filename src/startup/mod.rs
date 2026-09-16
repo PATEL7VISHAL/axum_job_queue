@@ -1,6 +1,8 @@
 use std::fmt::format;
 
-use crate::{config::Settings, error::Result, startup::state::get_app_state};
+use crate::{
+    api::health_check::router, config::Settings, error::Result, startup::state::get_app_state,
+};
 use axum::{
     routing::{get, post, IntoMakeService},
     serve::{self, Serve},
@@ -58,6 +60,7 @@ pub async fn run(
         listener,
         Router::new()
             .route("/health_check", get(api::health_check::router))
+            .nest("/users", api::users::routes())
             .with_state(app_state.clone())
             .into_make_service(),
     );

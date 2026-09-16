@@ -12,14 +12,18 @@ serde = { version = "1", features = ["derive"] }
 serde-aux = "4.7.0"
 serde_json = "1"
 sqlb = "0.4.0"
-sqlx = { version = "0.7.3", default-features = false, features = [
-  "chrono",
-  # "macros",
-  "migrate",
-  "postgres",
-  "runtime-tokio-rustls",
-  "uuid"
-] }
+sqlx = {
+  version = "0.7.3",
+  default-features = false,
+  features = [
+    "chrono",
+    # "macros",
+    "migrate",
+    "postgres",
+    "runtime-tokio-rustls",
+    "uuid"
+  ]
+}
 tokio = { version = "1", features = ["full"] }
 tracing = { version = "0.1.19", features = ["attributes"] }
 tracing-bunyan-formatter = "0.3.1"
@@ -29,4 +33,5 @@ uuid = { version = "1", features = ["serde", "v4"] }
 validator = "0.21.0"
 
 [dev-dependencies]
-reqwest = "0.13.4"
+fake = "5.1.0"
+reqwest = { version = "0.13.4", features = ["json"] }

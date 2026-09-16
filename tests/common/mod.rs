@@ -10,6 +10,7 @@ use job_queue::{
     telemetry::{get_subscriber, init_subscriber},
 };
 use sqlx::{database, postgres::PgQueryResult, Connection, Executor, PgConnection, PgPool};
+pub mod fake_utils;
 
 pub type Result<T> = core::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -110,7 +111,6 @@ impl<'a> TestApp {
 impl Drop for TestApp {
     fn drop(&mut self) {
         if let Some(sender) = self.server_shutdown_sender.take() {
-            println!("shutdown the server");
             sender.send(()).expect("failed to send shutdown single")
         }
     }
