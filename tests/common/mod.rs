@@ -9,6 +9,7 @@ use job_queue::{
     store::Store,
     telemetry::{get_subscriber, init_subscriber},
 };
+use serde::Deserialize;
 use sqlx::{database, postgres::PgQueryResult, Connection, Executor, PgConnection, PgPool};
 pub mod fake_utils;
 
@@ -139,4 +140,10 @@ pub async fn test_app() -> TestApp {
 
     let _ = tokio::spawn(app.run_with_graceful_shutdown(shutdown_rx));
     test_app
+}
+
+#[derive(Deserialize)]
+pub(crate) struct CreateUserResponse {
+    pub user_id: uuid::Uuid,
+    pub created_at: String,
 }

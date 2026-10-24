@@ -1,9 +1,11 @@
 #![allow(unused)]
 
+use job_queue::models::{users::User, DbBmc};
 use reqwest::Client;
 use serde_json::json;
+use sqlx::Executor;
 
-use crate::common::fake_utils;
+use crate::common::{fake_utils, CreateUserResponse};
 
 mod common;
 use common::Result;
@@ -26,7 +28,20 @@ async fn create_user_ok() -> Result<()> {
         .await?;
 
     assert_eq!(res.status(), reqwest::StatusCode::OK);
-    println!("msg: {:?}", res.text().await);
+    let parse_res = res.json::<CreateUserResponse>().await?;
+
+    let fx_res = app
+        .get_pool()
+        .execute(
+            format!(
+                r#"select * from {} where id='{}'"#,
+                User::TABLE,
+                parse_res.user_id
+            )
+            .as_str(),
+        )
+        .await?;
+    assert_eq!(fx_res.rows_affected(), 1);
 
     app.cleanup().await;
     Ok(())
