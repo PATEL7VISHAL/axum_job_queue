@@ -1,8 +1,4 @@
-use crate::common;
-use common::{CreateUserResponse, LoginUserResponse, Result, fake_utils};
-use job_queue::auth::ACCESS_TOKEN_COOKIE;
-use reqwest::Client;
-use serde_json::json;
+use super::*;
 
 #[tokio::test]
 async fn login_user_ok() -> Result<()> {
@@ -30,11 +26,11 @@ async fn login_user_ok() -> Result<()> {
     assert_eq!(login_res.status(), reqwest::StatusCode::OK);
     assert!(headers.is_some() && cookie.is_some());
     let parse_login_res = login_res.json::<LoginUserResponse>().await?;
-    println!(
-        "login_res: {:?} | cookie_token: {}",
-        parse_login_res,
-        cookie.unwrap()
-    );
+    // println!(
+    //     "login_res: {:?} | cookie_token: {}",
+    //     parse_login_res,
+    //     cookie.unwrap()
+    // );
     Ok(())
 }
 

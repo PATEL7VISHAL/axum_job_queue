@@ -4,24 +4,7 @@ use super::*;
 async fn logout_user_ok() -> Result<()> {
     let app = common::test_app().await;
     let client = Client::builder().cookie_store(true).build()?;
-    let login_user_req = json!({
-        "email":&app.user.email,
-        "password":&app.user_pwd
-    });
-    let login_res = client
-        .post(app.get_full_url("/auth/login"))
-        .json(&login_user_req)
-        .send()
-        .await?;
-    assert_eq!(login_res.status(), reqwest::StatusCode::OK);
-    let token_cookie_after_login = login_res
-        .cookies()
-        .find(|c| c.name() == ACCESS_TOKEN_COOKIE);
-    assert!(token_cookie_after_login.is_some());
-    // println!(
-    //     "token max_age: {:?}",
-    //     token_cookie_after_login.unwrap().max_age()
-    // );
+    app.user_login(&client).await?;
 
     let logout_res = client.get(app.get_full_url("/auth/logout")).send().await?;
     assert_eq!(logout_res.status(), reqwest::StatusCode::OK);

@@ -1,12 +1,8 @@
 #![allow(unused)]
 
 use job_queue::models::{DbBmc, users::User};
-use reqwest::Client;
-use serde_json::json;
 use sqlx::Executor;
-
-use crate::common;
-use crate::common::{CreateUserResponse, Result, fake_utils};
+use super::*;
 
 #[tokio::test]
 async fn create_user_ok() -> Result<()> {

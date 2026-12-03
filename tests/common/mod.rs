@@ -10,7 +10,7 @@ use job_queue::{
     store::Store,
     telemetry::{get_subscriber, init_subscriber},
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use sqlx::postgres::PgConnectOptions;
 use sqlx::{
     Connection, Executor, PgConnection, PgPool, database,
@@ -125,6 +125,26 @@ impl<'a> TestApp {
         Store::new(&self.db_pool)
     }
 
+    pub async fn user_login(&self, client: &reqwest::Client) -> Result<reqwest::Response> {
+        let login_url = self.get_full_url("/auth/login");
+        let login_body = serde_json::json!({
+            "email": self.user.email,
+            "password": self.user_pwd
+        });
+        let response = client
+            .post(login_url)
+            .json(&login_body)
+            .send()
+            .await
+            .map_err(|e| format!("FAILED TO SEND LOGIN REQUEST: {:?}", e))?;
+        assert!(
+            response.status().is_success(),
+            "FAILED TO LOGIN USER: {:?}",
+            response.text().await
+        );
+        Ok(response)
+    }
+
     pub async fn cleanup(self) -> Result<()> {
         self.db_pool.close().await;
 
@@ -179,16 +199,4 @@ pub async fn test_app() -> TestApp {
 
     let _ = tokio::spawn(app.run_with_graceful_shutdown(shutdown_rx));
     test_app
-}
-
-#[derive(Debug, Deserialize)]
-pub(crate) struct CreateUserResponse {
-    pub user_id: uuid::Uuid,
-    pub created_at: String,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct LoginUserResponse {
-    pub token_type: String,
-    pub expires_in: u64,
 }
