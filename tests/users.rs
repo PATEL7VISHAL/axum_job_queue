@@ -6,7 +6,7 @@ pub use job_queue::auth::ACCESS_TOKEN_COOKIE;
 pub use reqwest::Client;
 pub use serde_json::json;
 
-mod user {
+mod users {
     use super::*;
     mod create;
     mod login;
