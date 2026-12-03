@@ -1,18 +1,23 @@
-use sqlx::types::chrono::{DateTime, Utc};
+use sqlb::HasFields;
+use sqlx::types::{
+    chrono::{DateTime, Utc},
+    time::OffsetDateTime,
+};
 
 use crate::models::DbBmc;
 
+#[derive(Debug, Clone, sqlx::FromRow, sqlb::Fields)]
 pub struct Job {
     pub id: uuid::Uuid,
     pub user_id: uuid::Uuid,
     pub job_type: String,
     pub status: String,
-    pub attempts: u16,
-    pub max_attempts: u16,
+    pub attempts: i32,
+    pub max_attempts: i32,
     pub last_error: String,
-    pub sheduled_at: DateTime<Utc>,
-    pub created_at: DateTime<Utc>,
-    pub updated_at: DateTime<Utc>,
+    pub sheduled_at: OffsetDateTime,
+    pub created_at: OffsetDateTime,
+    pub updated_at: OffsetDateTime,
 }
 
 impl DbBmc for Job {

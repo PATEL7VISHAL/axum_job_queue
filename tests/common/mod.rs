@@ -4,13 +4,20 @@ use std::{fmt::format, sync::LazyLock};
 
 use axum::routing::connect;
 use job_queue::{
-    config::{get_config, DatabaseSettings},
+    config::{DatabaseSettings, get_config},
+    models::{DbBmc, users::User},
     startup::build_app,
     store::Store,
     telemetry::{get_subscriber, init_subscriber},
 };
 use serde::Deserialize;
-use sqlx::{database, postgres::PgQueryResult, Connection, Executor, PgConnection, PgPool};
+use sqlx::postgres::PgConnectOptions;
+use sqlx::{
+    Connection, Executor, PgConnection, PgPool, database,
+    postgres::PgQueryResult,
+    types::{chrono::DateTime, time::OffsetDateTime},
+};
+use uuid::Uuid;
 pub mod fake_utils;
 
 pub type Result<T> = core::result::Result<T, Box<dyn std::error::Error>>;
@@ -74,11 +81,37 @@ async fn config_database(config: DatabaseSettings) -> PgPool {
     connection_pool
 }
 
+const TEST_USER_PWD: &str = "test";
+async fn create_test_user(pool: &PgPool) -> Result<User> {
+    let password_hash = job_queue::crypt::pwd::hash_password(TEST_USER_PWD.to_string())
+        .await
+        .map_err(|e| format!("FAILED TO HASH PASSWORD FOR TEST USER: {:?}", e))?;
+    let (id, created_at, email) = sqlb::insert()
+        .table(User::TABLE)
+        .data(vec![
+            ("name", "test_user").into(),
+            ("email", "test@example.com").into(),
+            ("password_hash", &password_hash).into(),
+        ])
+        .returning(&["id", "create_at", "email"])
+        .fetch_one::<_, (Uuid, OffsetDateTime, String)>(pool)
+        .await?;
+    return Ok(User {
+        id,
+        email,
+        created_at,
+        password_hash,
+    });
+}
+
 pub struct TestApp {
     pub address: String,
     pub port: u16,
     db_pool: PgPool,
+    db_port: u16,
     server_shutdown_sender: Option<tokio::sync::oneshot::Sender<()>>,
+    pub user: User,
+    pub user_pwd: &'static str,
 }
 
 impl<'a> TestApp {
@@ -96,10 +129,9 @@ impl<'a> TestApp {
         self.db_pool.close().await;
 
         let connection_options = self.db_pool.connect_options();
-        let port = connection_options.get_port();
         let host = connection_options.get_host().to_string();
         let database_name = connection_options.get_database().unwrap().to_string();
-        let mut maintance_connection = get_maintance_settings(port, host).await;
+        let mut maintance_connection = get_maintance_settings(self.db_port, host).await;
         maintance_connection
             .execute(format!(r#"DROP DATABASE IF EXISTS "{}" (FORCE);"#, database_name).as_str())
             .await
@@ -126,24 +158,37 @@ pub async fn test_app() -> TestApp {
         c
     };
 
+    let db_port = config.database.port;
     let db_pool = config_database(config.database.clone()).await;
     let address = config.application.base_url.clone();
     let (shutdown_sx, shutdown_rx) = tokio::sync::oneshot::channel::<()>();
 
+    let test_user = create_test_user(&db_pool)
+        .await
+        .expect("FAILED TO CREATE TEST USER");
     let app = build_app(config).await.expect("FAILED TO BUILD THE SERVER");
     let test_app = TestApp {
         address,
         port: app.port(),
         server_shutdown_sender: Some(shutdown_sx),
         db_pool,
+        db_port,
+        user: test_user,
+        user_pwd: TEST_USER_PWD,
     };
 
     let _ = tokio::spawn(app.run_with_graceful_shutdown(shutdown_rx));
     test_app
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, Deserialize)]
 pub(crate) struct CreateUserResponse {
     pub user_id: uuid::Uuid,
     pub created_at: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LoginUserResponse {
+    pub token_type: String,
+    pub expires_in: u64,
 }

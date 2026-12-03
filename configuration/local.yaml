@@ -2,7 +2,8 @@ application:
   host: 127.0.0.1
   base_url: "http://127.0.0.1"
   # hmac_secret: ""
-
+  # jwt_secret: ""
+  jwt_expiration_seconds: 30
 
 database:
   require_ssl: false

@@ -1,16 +1,20 @@
+mod state;
+
 use std::fmt::format;
 
 use crate::{
     api::health_check::router, config::Settings, error::Result, startup::state::get_app_state,
 };
 use axum::{
-    routing::{get, post, IntoMakeService},
-    serve::{self, Serve},
     Router,
+    http::Response,
+    middleware,
+    response::IntoResponse,
+    routing::{IntoMakeService, get, post},
+    serve::{self, Serve},
 };
 use tokio::{net::TcpListener, sync::oneshot};
 
-mod state;
 use crate::api;
 pub use state::AppState;
 
@@ -61,6 +65,14 @@ pub async fn run(
         Router::new()
             .route("/health_check", get(api::health_check::router))
             .nest("/users", api::users::routes())
+            .nest("/auth", api::auth::routes(app_state.clone()))
+            .nest(
+                "/jobs",
+                api::jobs::routes().route_layer(middleware::from_fn_with_state(
+                    app_state.clone(),
+                    crate::auth::middleware::require_auth,
+                )),
+            )
             .with_state(app_state.clone())
             .into_make_service(),
     );

@@ -1,6 +1,7 @@
 pub mod error;
 
 use sqlx::PgPool;
+mod jobs;
 mod users;
 
 pub struct Store<'a> {

@@ -14,7 +14,7 @@ use crate::{
 };
 
 #[derive(Deserialize)]
-pub(crate) struct CreateUserRequest {
+pub struct CreateUserRequest {
     pub name: String,
     pub email: String,
     pub password: String,

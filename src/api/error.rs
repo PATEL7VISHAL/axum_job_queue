@@ -11,6 +11,9 @@ pub enum Error {
     Service(crate::services::error::Error),
 
     Unexpected(String),
+
+    #[from]
+    Auth(crate::auth::error::AuthError),
 }
 
 impl core::fmt::Display for Error {
@@ -25,7 +28,11 @@ impl IntoResponse for Error {
         match self {
             Self::Service(e) => e.into_response(),
             Self::Unexpected(msg) => (StatusCode::BAD_REQUEST, msg).into_response(),
-            _ => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+            Self::Auth(e) => e.into_response(),
+            _ => {
+                tracing::error!("Unexpected error: {:?}", self);
+                StatusCode::INTERNAL_SERVER_ERROR.into_response()
+            }
         }
     }
 }

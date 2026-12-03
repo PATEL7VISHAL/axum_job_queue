@@ -1,8 +1,8 @@
 pub(crate) mod create;
 
 use axum::{
-    routing::{post, Route},
     Router,
+    routing::{Route, post},
 };
 pub use create::create_user;
 

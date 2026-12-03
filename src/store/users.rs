@@ -1,28 +1,28 @@
 use uuid::Uuid;
 
 use crate::{
-    models::{users::User, DbBmc},
-    services::users::NewUser,
-    store::{error::StoreError, Store},
+    models::{DbBmc, users::User},
+    services::users::{NewUser, UserEmail},
+    store::{Store, error::StoreError},
 };
 use sqlx::{
-    types::{chrono::DateTime, time::OffsetDateTime},
     FromRow,
+    types::{chrono::DateTime, time::OffsetDateTime},
 };
 
 use super::error::Result;
 
 impl<'a> Store<'a> {
     pub async fn create_user(&'a self, input: NewUser) -> Result<User> {
-        let (id, created_at, email) = sqlb::insert()
+        let (id, created_at, email, password_hash) = sqlb::insert()
             .table(User::TABLE)
             .data(vec![
                 ("name", input.name.as_ref()).into(),
                 ("email", input.email.as_ref()).into(),
-                ("password_hash", input.passward_hash.as_str()).into(),
+                ("password_hash", input.password_hash.as_str()).into(),
             ])
-            .returning(&["id", "create_at", "email"])
-            .fetch_one::<_, (Uuid, OffsetDateTime, String)>(self.pool)
+            .returning(&["id", "create_at", "email", "password_hash"])
+            .fetch_one::<_, (Uuid, OffsetDateTime, String, String)>(self.pool)
             .await
             .map_err(|err| {
                 if let sqlx::Error::Database(db_err) = &err {
@@ -37,14 +37,32 @@ impl<'a> Store<'a> {
                 StoreError::DatabaseError(err)
             })?;
 
-        let created_at =
-            DateTime::from_timestamp(created_at.unix_timestamp(), created_at.nanosecond())
-                .expect("FAILED TO PARSE THE TIME"); //NOTE:E can be improved
-
         Ok(User {
             id,
             email,
             created_at,
+            password_hash,
         })
+    }
+
+    pub async fn find_user_by_email(&'a self, email: UserEmail) -> Result<Option<User>> {
+        let user = sqlb::select()
+            .table(User::TABLE)
+            .columns(&["id", "email", "create_at", "password_hash"])
+            .and_where_eq("email", email.as_ref())
+            .fetch_optional::<_, (Uuid, String, OffsetDateTime, String)>(self.pool)
+            .await
+            .map_err(StoreError::DatabaseError)?;
+
+        if let Some((id, email, created_at, password_hash)) = user {
+            Ok(Some(User {
+                id,
+                email,
+                created_at,
+                password_hash,
+            }))
+        } else {
+            Ok(None)
+        }
     }
 }

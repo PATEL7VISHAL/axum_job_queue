@@ -42,6 +42,8 @@ pub struct ApplicationSettings {
     pub host: String,
     pub base_url: String,
     pub hmac_secret: String,
+    pub jwt_secret: String,
+    pub jwt_expiration_seconds: u64,
 }
 
 #[derive(Deserialize, Debug, Clone)]
