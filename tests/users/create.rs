@@ -1,8 +1,8 @@
 #![allow(unused)]
 
+use super::*;
 use job_queue::models::{DbBmc, users::User};
 use sqlx::Executor;
-use super::*;
 
 #[tokio::test]
 async fn create_user_ok() -> Result<()> {

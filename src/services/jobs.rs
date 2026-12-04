@@ -1,3 +1,4 @@
+use axum::response::IntoResponse;
 use uuid::Uuid;
 
 use crate::api::jobs::create::CreateJobRequest;
@@ -9,13 +10,27 @@ use crate::startup::AppState;
 pub enum JobsValidationError {
     InvalidJobType,
     InvalidPayload,
-    InvalidUserId,
+    InvalidJobId,
+}
+impl std::fmt::Display for JobsValidationError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            JobsValidationError::InvalidJobType => write!(f, "Invalid job type"),
+            JobsValidationError::InvalidPayload => write!(f, "Invalid payload"),
+            JobsValidationError::InvalidJobId => write!(f, "Invalid job id"),
+        }
+    }
+}
+impl IntoResponse for JobsValidationError {
+    fn into_response(self) -> axum::response::Response {
+        (axum::http::StatusCode::BAD_REQUEST, self.to_string()).into_response()
+    }
 }
 
 pub struct CreateJob {
     pub user_id: Uuid,
     pub job_type: String,
-    pub payload: String,
+    pub payload: serde_json::Value,
     pub status: String,
 }
 
@@ -28,14 +43,20 @@ impl TryFrom<(Uuid, CreateJobRequest)> for CreateJob {
         if value.job_type.is_empty() {
             return Err(JobsValidationError::InvalidJobType);
         }
-        if value.payload.is_empty() {
+
+        if value.payload.to.is_empty()
+            || value.payload.message.is_empty()
+            || value.payload.retries < 0
+        {
             return Err(JobsValidationError::InvalidPayload);
         }
+        let payload = serde_json::to_value(&value.payload)
+            .map_err(|_| JobsValidationError::InvalidPayload)?;
 
         Ok(Self {
             user_id,
             job_type: value.job_type,
-            payload: value.payload,
+            payload,
             status: "pending".to_string(),
         })
     }
@@ -47,7 +68,8 @@ pub async fn create_job(state: &AppState, user_id: Uuid, request: CreateJobReque
     Ok(job)
 }
 
-pub async fn find_job_by_id(state: &AppState, job_id: Uuid) -> Result<Job> {
+pub async fn find_job_by_id(state: &AppState, job_id_str: String) -> Result<Job> {
+    let job_id = Uuid::parse_str(&job_id_str).map_err(|e| JobsValidationError::InvalidJobId)?;
     let job = state.get_store().find_job_by_id(job_id).await?;
     Ok(job)
 }

@@ -93,7 +93,7 @@ async fn create_test_user(pool: &PgPool) -> Result<User> {
             ("email", "test@example.com").into(),
             ("password_hash", &password_hash).into(),
         ])
-        .returning(&["id", "create_at", "email"])
+        .returning(&["id", "created_at", "email"])
         .fetch_one::<_, (Uuid, OffsetDateTime, String)>(pool)
         .await?;
     return Ok(User {

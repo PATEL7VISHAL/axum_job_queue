@@ -8,7 +8,7 @@ CREATE TABLE jobs (
     max_attempts INTEGER NOT NULL DEFAULT 3,
     last_error TEXT,
     sheduled_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    create_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 

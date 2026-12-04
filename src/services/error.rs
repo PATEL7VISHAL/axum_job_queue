@@ -27,7 +27,20 @@ impl IntoResponse for Error {
     fn into_response(self) -> axum::response::Response {
         match self {
             Self::Users(e) => e.into_response(),
-            _ => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+            Self::Jobs(e) => e.into_response(),
+            Self::Store(e) => match e {
+                StoreError::EntryNotFound { entry, id } => {
+                    (StatusCode::NOT_FOUND, format!("{entry} not found")).into_response()
+                }
+                _ => {
+                    tracing::error!("Store error: {:?}", e);
+                    (StatusCode::INTERNAL_SERVER_ERROR, "Internal server error").into_response()
+                }
+            },
+            _ => {
+                tracing::error!("Internal server error: {:?}", self);
+                StatusCode::INTERNAL_SERVER_ERROR.into_response()
+            }
         }
     }
 }

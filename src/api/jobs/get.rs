@@ -14,9 +14,9 @@ use uuid::Uuid;
 pub async fn get_job_by_id(
     State(state): State<AppState>,
     Extension(auth_user): Extension<AuthenticatedUser>,
-    Path(job_id): Path<Uuid>,
+    Path(job_id_str): Path<String>,
 ) -> Result<Json<JobResponse>> {
-    let job = find_job_by_id(&state, job_id).await?;
+    let job = find_job_by_id(&state, job_id_str).await?;
     Ok(Json(job.into()))
 }
 
@@ -25,7 +25,7 @@ pub async fn get_jobs(
     State(state): State<AppState>,
     Extension(auth_user): Extension<AuthenticatedUser>,
 ) -> Result<Json<Vec<JobResponse>>> {
-    let user_id: Uuid = todo!(); // Replace with actual user ID retrieval logic
+    let user_id: Uuid = auth_user.user_id;
     let jobs = list_jobs_by_user(&state, user_id).await?;
     let jobs = Json(jobs.into_iter().map(|e| e.into()).collect::<Vec<_>>());
     Ok(jobs)

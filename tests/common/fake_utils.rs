@@ -1,6 +1,6 @@
 use fake::{
     Fake,
-    faker::{internet::en::SafeEmail, name},
+    faker::{internet::en::SafeEmail, job, name},
 };
 
 pub fn get_dummy_name() -> String {

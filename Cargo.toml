@@ -24,7 +24,8 @@ sqlx = {
     "migrate",
     "postgres",
     "runtime-tokio-rustls",
-    "uuid"
+    "uuid",
+    "json"
   ]
 }
 tokio = { version = "1", features = ["full"] }
@@ -32,7 +33,7 @@ tracing = { version = "0.1.19", features = ["attributes"] }
 tracing-bunyan-formatter = "0.3.1"
 tracing-log = "0.2.0"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "registry"] }
-uuid = { version = "1", features = ["serde", "v4"] }
+uuid = { version = "1", features = ["serde", "v4", "v7"] }
 validator = "0.21.0"
 
 # field_names_as_array = "0.1" # This crate can we consider incase we want to use the field names as an array instead of a tuple. This is useful for generating dynamic queries.

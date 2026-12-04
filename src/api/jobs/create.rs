@@ -13,10 +13,17 @@ use axum::{
 use serde::{Deserialize, Serialize};
 use tracing::instrument;
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct JobPayload {
+    pub to: String,
+    pub message: String,
+    pub retries: i32,
+}
+
 #[derive(Deserialize)]
 pub struct CreateJobRequest {
     pub job_type: String,
-    pub payload: String,
+    pub payload: JobPayload,
 }
 
 #[derive(Serialize)]
@@ -44,8 +51,7 @@ pub async fn create_job(
     Extension(auth_user): Extension<AuthenticatedUser>,
     Json(request): Json<CreateJobRequest>,
 ) -> Result<Json<CreateJobResponse>> {
-    let user_id: uuid::Uuid = todo!(); // Replace with actual user ID retrieval logic
-    let job = crate::services::jobs::create_job(&state, user_id, request)
+    let job = crate::services::jobs::create_job(&state, auth_user.user_id, request)
         .await?
         .into();
     Ok(Json(job))

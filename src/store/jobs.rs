@@ -6,6 +6,7 @@ use crate::{
     services::{jobs::CreateJob, users::NewUser},
     store::{Store, error::StoreError},
 };
+use serde::{Deserialize, Serialize};
 use sqlx::{
     FromRow,
     types::{chrono::DateTime, time::OffsetDateTime},
@@ -13,18 +14,27 @@ use sqlx::{
 
 use super::error::Result;
 
+#[derive(Debug, Clone, Serialize, Deserialize, sqlx::Type)]
+#[sqlx(transparent)]
+pub struct JsonbValue(pub serde_json::Value);
+
+sqlb::bindable!(JsonbValue);
+
 impl<'a> Store<'a> {
     pub async fn create_job(&'a self, input: CreateJob) -> Result<Job> {
-        let (id, created_at) = sqlb::insert()
+        let id = Uuid::now_v7();
+        let (created_at,) = sqlb::insert()
             .table(Job::TABLE)
             .data(vec![
-                ("user_id", input.user_id.to_string()).into(),
+                ("id", id).into(),
+                ("user_id", input.user_id).into(),
                 ("job_type", input.job_type.as_str()).into(),
-                ("payload", input.payload.as_str()).into(),
+                ("payload", JsonbValue(input.payload)).into(),
                 ("status", input.status.as_str()).into(),
+                ("last_error", "").into(),
             ])
-            .returning(&["id", "create_at"])
-            .fetch_one::<_, (Uuid, OffsetDateTime)>(self.pool)
+            .returning(&["created_at"])
+            .fetch_one::<_, (OffsetDateTime,)>(self.pool)
             .await?;
 
         Ok(Job {
@@ -45,7 +55,7 @@ impl<'a> Store<'a> {
         let job_res = sqlb::select()
             .table(Job::TABLE)
             .columns(Job::field_names())
-            .and_where_eq("id", id.to_string())
+            .and_where_eq("id", id)
             .fetch_optional::<_, Job>(self.pool)
             .await?;
 
@@ -63,7 +73,7 @@ impl<'a> Store<'a> {
         let jobs = sqlb::select()
             .table(Job::TABLE)
             .columns(Job::field_names())
-            .and_where_eq("user_id", user_id.to_string())
+            .and_where_eq("user_id", user_id)
             .fetch_all::<_, Job>(self.pool)
             .await?;
 
